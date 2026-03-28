@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wiil-Wal Sheep Farm | Pro Management</title>
+    <style>
+        :root {
+            --primary: #27ae60; --dark: #1a252f; --light: #f4f7f6;
+            --danger: #e74c3c; --warning: #f1c40f; --blue: #3498db;
+            --sidebar-width: 240px;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: var(--light); display: flex; height: 100vh; overflow: hidden; }
+
+        .sidebar { 
+            width: var(--sidebar-width); background: var(--dark); 
+            height: 100%; color: white; display: flex; flex-direction: column;
+        }
+        .sidebar-header { padding: 30px 20px; text-align: center; border-bottom: 1px solid #34495e; }
+        .nav-menu { flex-grow: 1; padding-top: 20px; }
+        .nav-menu button { 
+            width: 100%; padding: 15px 25px; background: none; border: none; 
+            color: #bdc3c7; text-align: left; cursor: pointer; font-size: 14px; 
+            display: flex; align-items: center; gap: 10px; transition: 0.2s;
+        }
+        .nav-menu button:hover, .nav-menu button.active { 
+            background: #2c3e50; color: white; border-left: 4px solid var(--primary); 
+        }
+
+        .main-container { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .app-header { 
+            background: white; height: 65px; display: flex; 
+            justify-content: space-between; align-items: center; 
+            padding: 0 30px; border-bottom: 1px solid #ddd;
+        }
+
+        .content-area { padding: 25px; overflow-y: auto; height: calc(100vh - 65px); }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .card { background: white; padding: 20px; border-radius: 10px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .card h3 { font-size: 12px; color: #7f8c8d; text-transform: uppercase; margin-bottom: 10px; }
+        .card p { font-size: 22px; font-weight: bold; }
+
+        .content-box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .form-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; align-items: flex-end; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px; }
+        
+        input, select { padding: 10px; border-radius: 6px; border: 1px solid #ddd; outline: none; }
+        .btn-main { padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; text-align: left; font-size: 13px; vertical-align: middle; }
+        
+        .sheep-img { 
+            width: 120px; height: 120px; object-fit: cover; 
+            border-radius: 10px; border: 2px solid #ddd; 
+            cursor: zoom-in; transition: 0.3s;
+        }
+        .sheep-img:hover { transform: scale(1.05); border-color: var(--primary); }
+        
+        /* --- MODAL STYLE (Sawirka weyn) --- */
+        .modal {
+            display: none; position: fixed; z-index: 1000;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); align-items: center; justify-content: center;
+        }
+        .modal-content { max-width: 80%; max-height: 80%; border-radius: 10px; border: 5px solid white; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .close-modal { position: absolute; top: 30px; right: 40px; color: white; font-size: 40px; cursor: pointer; font-weight: bold; }
+
+        .status-sold { background: #fee2e2; color: #dc2626; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+        .status-active { background: #dcfce7; color: #16a34a; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+        .btn-del { background: var(--danger); color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+        .profit { color: var(--primary); font-weight: bold; }
+        .loss { color: var(--danger); font-weight: bold; }
+        
+        .tab-content { display: none; }
+        .active-tab { display: block; }
+
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body onload="sooWacXogta()">
+
+    <div id="imageModal" class="modal" onclick="this.style.display='none'">
+        <span class="close-modal">&times;</span>
+        <img class="modal-content" id="imgFull">
+    </div>
+
+    <div class="sidebar no-print">
+        <div class="sidebar-header"><h2>Wiil-Wal App</h2></div>
+        <div class="nav-menu">
+            <button onclick="showTab('dashboard', this)" class="nav-link active">🏠 Dashboard</button>
+            <button onclick="showTab('sawirada', this)" class="nav-link">🖼️ Diiwaanka Xoolaha</button>
+            <button onclick="showTab('kharashka', this)" class="nav-link">💸 Kharashyada</button>
+            <button onclick="showTab('iibka', this)" class="nav-link">💰 Iibka & Macaashka</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <header class="app-header no-print">
+            <h2 id="tab-title">DASHBOARD</h2>
+            <button class="btn-main" style="background:var(--dark)" onclick="window.print()">🖨️ Print Report</button>
+        </header>
+
+        <div class="content-area">
+            
+            <div id="dashboard" class="tab-content active-tab">
+                <div class="stats-grid">
+                    <div class="card" style="border-top: 4px solid var(--blue)"><h3>Xoolaha Jooga</h3><p id="st-total">0</p></div>
+                    <div class="card" style="border-top: 4px solid var(--warning)"><h3>Kharashka Guud</h3><p id="st-exp">$0</p></div>
+                    <div class="card" style="border-top: 4px solid var(--primary)"><h3>Iibka Guud</h3><p id="st-sales">$0</p></div>
+                    <div class="card" style="border-top: 4px solid var(--dark)"><h3>Macaashka Net</h3><p id="st-profit">$0</p></div>
+                </div>
+            </div>
+
+            <div id="sawirada" class="tab-content">
+                <div class="content-box">
+                    <h3>Diiwaangeli Neef Cusub</h3><br>
+                    <div class="form-grid no-print">
+                        <div class="form-group"><label>ID Neefka</label><input type="text" id="img_id" placeholder="AR-001"></div>
+                        <div class="form-group"><label>Nooca</label>
+                            <select id="img_nooca"><option>Wan</option><option>Lax</option><option>Sac</option><option>Dibi</option></select>
+                        </div>
+                        <div class="form-group"><label>Qiimaha Iibsiga ($)</label><input type="number" id="img_price"></div>
+                        <div class="form-group"><label>Taariikhda</label><input type="date" id="img_date"></div>
+                        <div class="form-group"><label>Sawirka</label><input type="file" id="img_file" accept="image/*"></div>
+                        <button class="btn-main" onclick="saveSheepWithImage()">📸 Kaydi Neefka</button>
+                    </div>
+                    <table id="tableSawirada">
+                        <thead>
+                            <tr>
+                                <th>Sawir</th>
+                                <th>ID & Nooca</th>
+                                <th>Iibsi</th>
+                                <th>Kharash</th>
+                                <th>Total Cost</th>
+                                <th>Status</th>
+                                <th class="no-print">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bodySawirada"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="kharashka" class="tab-content">
+                <div class="content-box">
+                    <div class="form-grid no-print">
+                        <div class="form-group"><label>ID Neefka</label><input type="text" id="k_id"></div>
+                        <div class="form-group"><label>Nooca</label><select id="k_nooca"><option>Quud</option><option>Dawa</option></select></div>
+                        <div class="form-group"><label>Lacag ($)</label><input type="number" id="k_lacag"></div>
+                        <div class="form-group"><label>Taariikh</label><input type="date" id="k_date"></div>
+                        <button class="btn-main" onclick="saveKharash()">💸 Kaydi</button>
+                    </div>
+                    <table id="tableKharashka"><thead><tr><th>Taariikh</th><th>ID</th><th>Nooca</th><th>Lacag</th><th>Action</th></tr></thead><tbody id="bodyKharashka"></tbody></table>
+                </div>
+            </div>
+
+            <div id="iibka" class="tab-content">
+                <div class="content-box">
+                    <div class="form-grid no-print">
+                        <div class="form-group"><label>ID Neefka</label><input type="text" id="i_id"></div>
+                        <div class="form-group"><label>Qiimaha Iibka ($)</label><input type="number" id="i_price"></div>
+                        <div class="form-group"><label>Taariikh</label><input type="date" id="i_date"></div>
+                        <button class="btn-main" onclick="saveIibka()">💰 Xir Iibka</button>
+                    </div>
+                    <table id="tableIibka"><thead><tr><th>Taariikh</th><th>ID</th><th>Iibka</th><th>Natiijo</th><th>Action</th></tr></thead><tbody id="bodyIibka"></tbody></table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let mainList = JSON.parse(localStorage.getItem('wh_main')) || []; 
+        let kharashList = JSON.parse(localStorage.getItem('wh_kharash')) || [];
+        let iibList = JSON.parse(localStorage.getItem('wh_iib')) || [];
+
+        function showTab(id, btn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active-tab'));
+            document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active-tab');
+            document.getElementById('tab-title').innerText = id.toUpperCase();
+            btn.classList.add('active');
+        }
+
+        // --- SHAQADA SAWIRKA WEYNAANAYA ---
+        function openImage(src) {
+            document.getElementById('imgFull').src = src;
+            document.getElementById('imageModal').style.display = 'flex';
+        }
+
+        function saveSheepWithImage() {
+            let id = document.getElementById('img_id').value.toUpperCase();
+            let nooca = document.getElementById('img_nooca').value;
+            let price = parseFloat(document.getElementById('img_price').value);
+            let date = document.getElementById('img_date').value;
+            let fileInput = document.getElementById('img_file');
+
+            if(!id || !price || !fileInput.files[0]) return alert("Fadlan buuxi xogta!");
+
+            let reader = new FileReader();
+            reader.readAsDataURL(fileInput.files[0]);
+            reader.onload = function () {
+                mainList.push({ id, nooca, price, date, image: reader.result });
+                updateStorage();
+            };
+        }
+
+        function saveKharash() {
+            let id = document.getElementById('k_id').value.toUpperCase();
+            let lacag = parseFloat(document.getElementById('k_lacag').value);
+            if(id && lacag) {
+                kharashList.push({id, nooca: document.getElementById('k_nooca').value, lacag, date: document.getElementById('k_date').value, kid: Date.now()});
+                updateStorage();
+            }
+        }
+
+        function saveIibka() {
+            let id = document.getElementById('i_id').value.toUpperCase();
+            let iPrice = parseFloat(document.getElementById('i_price').value);
+            let neef = mainList.find(n => n.id === id);
+            if(neef) {
+                let totalExp = kharashList.filter(k => k.id === id).reduce((a,b) => a + b.lacag, 0);
+                iibList.push({id, iPrice, natiijo: iPrice - (neef.price + totalExp), date: document.getElementById('i_date').value});
+                updateStorage();
+            }
+        }
+
+        function deleteItem(type, id) {
+            if(!confirm("Ma hubtaa?")) return;
+            if(type==='main') mainList = mainList.filter(s => s.id !== id);
+            if(type==='k') kharashList = kharashList.filter(n => n.kid !== id);
+            if(type==='i') iibList = iibList.filter(n => n.id !== id);
+            updateStorage();
+        }
+
+        function updateStorage() {
+            localStorage.setItem('wh_main', JSON.stringify(mainList));
+            localStorage.setItem('wh_kharash', JSON.stringify(kharashList));
+            localStorage.setItem('wh_iib', JSON.stringify(iibList));
+            location.reload();
+        }
+
+        function sooWacXogta() {
+            let soldIds = iibList.map(i => i.id);
+            document.getElementById('st-total').innerText = mainList.filter(n => !soldIds.includes(n.id)).length;
+            document.getElementById('st-exp').innerText = "$" + kharashList.reduce((a,b) => a + b.lacag, 0);
+            document.getElementById('st-sales').innerText = "$" + iibList.reduce((a,b) => a + b.iPrice, 0);
+            document.getElementById('st-profit').innerText = "$" + iibList.reduce((a,b) => a + b.natiijo, 0);
+            renderTables();
+        }
+
+        function renderTables() {
+            let soldIds = iibList.map(i => i.id);
+            let sHtml = "";
+            mainList.forEach(s => {
+                let isSold = soldIds.includes(s.id);
+                let totalExp = kharashList.filter(k => k.id === s.id).reduce((a,b) => a + b.lacag, 0);
+                sHtml += `<tr>
+                    <td><img src="${s.image}" class="sheep-img" onclick="openImage('${s.image}')"></td>
+                    <td><b>${s.id}</b><br><small>${s.nooca}</small></td>
+                    <td>$${s.price}</td><td>$${totalExp}</td><td>$${s.price + totalExp}</td>
+                    <td><span class="${isSold ? 'status-sold' : 'status-active'}">${isSold ? 'Sold' : 'Active'}</span></td>
+                    <td class="no-print"><button class="btn-del" onclick="deleteItem('main', '${s.id}')">X</button></td>
+                </tr>`;
+            });
+            document.getElementById('bodySawirada').innerHTML = sHtml;
+
+            let kHtml = "";
+            kharashList.forEach(k => {
+                kHtml += `<tr><td>${k.date}</td><td>${k.id}</td><td>${k.nooca}</td><td>$${k.lacag}</td>
+                <td class="no-print"><button class="btn-del" onclick="deleteItem('k', ${k.kid})">X</button></td></tr>`;
+            });
+            document.getElementById('bodyKharashka').innerHTML = kHtml;
+
+            let iHtml = "";
+            iibList.forEach(i => {
+                iHtml += `<tr><td>${i.date}</td><td>${i.id}</td><td>$${i.iPrice}</td>
+                <td class="${i.natiijo >= 0 ? 'profit' : 'loss'}">$${i.natiijo}</td>
+                <td class="no-print"><button class="btn-del" onclick="deleteItem('i', '${i.id}')">X</button></td></tr>`;
+            });
+            document.getElementById('bodyIibka').innerHTML = iHtml;
+        }
+    </script>
+</body>
+</html>
